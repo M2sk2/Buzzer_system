@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Almjles Games</title>
+    <style>
+        /* STYLE KEPT EXACTLY AS REQUESTED */
+        :root {
+            --bg: #121212; --card: #1e1e1e; --text: #eee;
+            --primary: #33b5e5;
+            --buzzer-red: #d32f2f;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; user-select: none; }
+        
+        .screen { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
+        .active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 20px; box-sizing: border-box;
+            background: #2d2d2d; border: 1px solid #444; color: white; 
+            border-radius: 8px; text-align: center; font-size: 1.2rem; outline: none;
+        }
+        input:focus { border-color: var(--primary); }
+
+        .btn { 
+            width: 100%; padding: 18px; border-radius: 8px; border: none; 
+            font-weight: bold; font-size: 1.1rem; cursor: pointer; margin-bottom: 10px;
+            transition: transform 0.1s; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-enter { background: var(--primary); color: white; box-shadow: 0 4px 0 #0099cc; }
+        .btn-enter:active { box-shadow: 0 2px 0 #0099cc; transform: translateY(2px); }
+        .btn-host { background: transparent; border: 2px solid #555; color: #888; margin-top: 20px; font-size: 0.9rem; }
+
+        #buzzer-container {
+            width: 280px; height: 280px; margin: 40px auto;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            border: 8px solid #333; transition: border-color 0.3s;
+        }
+
+        #buzzer { 
+            width: 250px; height: 250px; border-radius: 50%; 
+            background: radial-gradient(circle at 30% 30%, #ff6666, #d32f2f, #8b0000);
+            background-image: 
+                radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2), transparent 40%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 2px, transparent 2px, transparent 4px);
+            box-shadow: 
+                0 10px 0 #5a0000, 
+                0 15px 10px rgba(0,0,0,0.3),
+                inset 0 5px 10px rgba(255,255,255,0.2);
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 2.5rem; font-weight: 900; color: rgba(0,0,0,0.4); text-shadow: 0 1px 0 rgba(255,255,255,0.2);
+            cursor: pointer; position: relative; top: -8px; transition: all 0.1s;
+        }
+        #buzzer:active { top: 0; box-shadow: 0 2px 0 #5a0000, inset 0 5px 20px rgba(0,0,0,0.4); }
+
+        #buzzer.disabled { 
+            background: #444; 
+            background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.1) 0px, rgba(0,0,0,0.1) 2px, transparent 2px, transparent 4px);
+            box-shadow: none; color: #666; cursor: default; top: 0; 
+        }
+        #buzzer.fastest { 
+            background: radial-gradient(circle at 30% 30%, #00e676, #00c851); 
+            box-shadow: 0 10px 0 #007e33; color: white; text-shadow: 0 2px 0 rgba(0,0,0,0.2);
+        }
+
+        .leaderboard { display: flex; gap: 8px; padding: 10px; overflow-x: auto; background: #181818; border-bottom: 1px solid #333; }
+        .lb-card { background: #2a2a2a; padding: 6px 12px; border-radius: 4px; min-width: 70px; text-align: center; border-top: 3px solid transparent; }
+        .lb-score { font-size: 1.1rem; font-weight: bold; color: #ffd700; margin-top: 2px; }
+
+        .host-row { 
+            background: var(--card); padding: 15px; margin-bottom: 10px; border-radius: 8px; 
+            display: flex; flex-direction: column; gap: 10px; border-left: 5px solid #444; 
+        }
+        .row-top { display: flex; justify-content: space-between; align-items: center; }
+        .row-bot { display: flex; gap: 5px; justify-content: flex-end; }
+        
+        .mini-btn { width: 32px; height: 32px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; color: white; background: #555; }
+        .dot { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid rgba(255,255,255,0.1); }
+        
+        .winner-banner { background: #00C851; color: white; text-align: center; padding: 15px; border-radius: 8px; font-size: 1.5rem; font-weight: bold; display: none; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-login" class="screen active" style="text-align: center; margin-top: 10vh;">
+        <h1 style="letter-spacing: 2px; margin-bottom: 40px;">ALMJLES<br><span style="color:#d32f2f">GAMES</span></h1>
+        <input type="text" id="username" placeholder="Enter Your Name">
+        <button class="btn btn-enter" onclick="join()">ENTER SESSION</button>
+    </div>
+
+    <div id="screen-role" class="screen" style="text-align: center; margin-top: 10vh;">
+        <h2>Select Your Role</h2>
+        <button class="btn btn-enter" style="background: #333; border: 1px solid #555;" onclick="setRole('PLAYER')">I AM A PLAYER</button>
+        <button class="btn btn-host" onclick="attemptHost()">HOST DASHBOARD</button>
+    </div>
+
+    <div id="screen-player" class="screen" style="padding: 0; max-width: 100%;">
+        <div id="leaderboard" class="leaderboard"></div>
+        
+        <div style="padding: 20px; text-align: center;">
+            <h2 id="status-txt" style="opacity: 0.5; margin-top: 10px;">READY</h2>
+            <div id="buzzer-container">
+                <div id="buzzer" onclick="buzz()"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-host" class="screen">
+        <div id="winner-banner" class="winner-banner">BUZZ: <span id="win-name"></span></div>
+        <button class="btn btn-enter" style="background: #ff8800; margin-bottom: 20px;" onclick="resetGame()">RESET ROUND</button>
+        <div id="host-list"></div>
+    </div>
+
+<script>
+    let ws;
+    let myName = "";
+    let myRole = "";
+    const COLORS = ['#ff4444', '#ffbb33', '#ffeb3b', '#00C851', '#33b5e5', '#2BBBAD', '#aa66cc', '#ff88cc'];
+
+    function join() {
+        myName = document.getElementById('username').value.trim();
+        if(!myName) return alert("Please enter a name");
+        
+        // FIX: Automatically switch to 'wss' if using a secure Cloudflare link
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(protocol + "//" + window.location.host + "/ws");
+
+        ws.onopen = () => {
+            ws.send(JSON.stringify({type: "JOIN", payload: myName}));
+            show('screen-role');
+        };
+        
+        // Add error handling so you know if it fails
+        ws.onerror = (error) => {
+            console.error("WebSocket Error:", error);
+            alert("Connection Failed. Refresh the page.");
+        };
+
+        ws.onmessage = (e) => render(JSON.parse(e.data));
+    }
+
+    function attemptHost() {
+        const pass = prompt("Enter Host Password:");
+        if (pass === "Almjles1020") setRole('HOST');
+        else alert("Wrong Password!");
+    }
+
+    function setRole(role) {
+        myRole = role;
+        ws.send(JSON.stringify({type: "ROLE", payload: role}));
+        show(role === 'HOST' ? 'screen-host' : 'screen-player');
+    }
+
+    function buzz() { if(myRole === 'PLAYER') ws.send(JSON.stringify({type: "BUZZ"})); }
+    function resetGame() { ws.send(JSON.stringify({type: "RESET"})); }
+    function score(id, val) { ws.send(JSON.stringify({type: "SCORE", target: id, value: val})); }
+    function color(id, col) { ws.send(JSON.stringify({type: "COLOR", target: id, payload: col})); }
+
+    function show(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function render(state) {
+        // NEW: Ignore heartbeats, they are just to check connection
+        if (state.type === "HEARTBEAT") return;
+
+        const isHost = myRole === 'HOST';
+
+        // --- HOST VIEW ---
+        if(isHost) {
+            const banner = document.getElementById('winner-banner');
+            if(state.winner) {
+                banner.style.display = 'block';
+                document.getElementById('win-name').innerText = state.winner + " #" + state.winnerShortId;
+            } else { banner.style.display = 'none'; }
+
+            const list = document.getElementById('host-list');
+            list.innerHTML = '';
+            
+            state.players.forEach(p => {
+                if(p.role === 'PLAYER') {
+                    let dots = '';
+                    COLORS.forEach(c => dots += `<div class="dot" style="background:${c}" onclick="color('${p.id}', '${c}')"></div>`);
+                    dots += `<button class="mini-btn" onclick="color('${p.id}', 'transparent')">X</button>`;
+
+                    const card = document.createElement('div');
+                    card.className = 'host-row';
+                    if(p.color !== 'transparent') card.style.borderLeftColor = p.color;
+                    if(p.status === 'BUZZED') card.style.background = '#253325';
+
+                    card.innerHTML = `
+                        <div class="row-top">
+                            <div><strong>${p.name}</strong> <small style="color:#666">#${p.shortId}</small></div>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <button class="mini-btn" onclick="score('${p.id}', -1)">-</button>
+                                <span style="font-size:1.2rem; font-weight:bold; color:#ffd700; width:25px; text-align:center;">${p.score}</span>
+                                <button class="mini-btn" onclick="score('${p.id}', 1)">+</button>
+                            </div>
+                        </div>
+                        <div class="row-bot">${dots}</div>
+                    `;
+                    list.appendChild(card);
+                }
+            });
+        }
+
+        // --- PLAYER VIEW ---
+        if(!isHost) {
+            const lb = document.getElementById('leaderboard');
+            lb.innerHTML = '';
+            state.players.forEach(p => {
+                if(p.role === 'PLAYER') {
+                    const isMe = p.name === myName ? 'border:1px solid rgba(255,255,255,0.3);' : '';
+                    const teamCol = p.color !== 'transparent' ? `border-top-color:${p.color}` : '';
+                    lb.innerHTML += `
+                        <div class="lb-card" style="${teamCol}; ${isMe}">
+                            <div style="font-size:0.8rem">${p.name}</div>
+                            <div class="lb-score">${p.score}</div>
+                        </div>`;
+                }
+            });
+
+            const btn = document.getElementById('buzzer');
+            const halo = document.getElementById('buzzer-container');
+            const txt = document.getElementById('status-txt');
+
+            const me = state.players.find(p => p.name === myName);
+            if(me && me.color !== 'transparent') halo.style.borderColor = me.color;
+            else halo.style.borderColor = '#333';
+
+            if(state.isLocked) {
+                if(state.winner === me.name) {
+                    btn.className = 'fastest';
+                    txt.innerText = "NICE!";
+                } else {
+                    btn.className = 'disabled';
+                    txt.innerText = state.winner + " Pressed";
+                }
+            } else {
+                btn.className = '';
+                txt.innerText = "GO!";
+            }
+        }
+    }
+</script>
+</body>
+</html>
